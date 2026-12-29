@@ -4,7 +4,7 @@ using computer_market.Domain;
 
 namespace computer_market.Infrastructure;
 
-public class SqliteCompRepo
+public class SqliteCompRepo : ICompRepo
 {
     private readonly string _connectionString;
 
