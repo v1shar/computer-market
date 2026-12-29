@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="computer market.Domain/computer market.Domain.csproj" Id="3bf6e40e-ad98-42f5-88e6-f40cede036e4" />
+  <Project Path="computer market.Infrastructure/computer market.Infrastructure.csproj" Id="aa6c1b08-a5c1-45c1-91b5-77e31ceaed84" />
+  <Project Path="computer market.Tests/computer market.Tests.csproj" Id="d840f63c-d35c-4f79-911e-24eb3e38b147" />
+  <Project Path="computer market/computer market.csproj" />
+</Solution>
