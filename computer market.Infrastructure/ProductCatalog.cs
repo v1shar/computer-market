@@ -2,15 +2,16 @@ using computer_market.Domain;
 
 namespace computer_market.Infrastructure;
 
-public static class DemoCatalog
+public static partial class ProductCatalog
 {
-    public static IReadOnlyList<Component> Create() =>
+    public static IReadOnlyList<Component> Create() => ApplyCatalogPrices(
     [
         new Component
         {
             Category = ComponentCategory.CPU,
-            Name = "Процессор AM4",
+            Name = "AMD Ryzen 5 5600",
             Price = 6500m,
+            Manufacturer = "AMD", SingleCoreScore = 63, MultiCoreScore = 57, GamingScore = 55,
             Socket = "AM4",
             PowerDrawWatts = 65,
             PerformanceScore = 55,
@@ -18,20 +19,22 @@ public static class DemoCatalog
         new Component
         {
             Category = ComponentCategory.CPU,
-            Name = "Процессор AM5",
+            Name = "AMD Ryzen 5 7600",
             Price = 12500m,
+            Manufacturer = "AMD", HasIntegratedGraphics = true, SingleCoreScore = 82, MultiCoreScore = 89, GamingScore = 85,
             Socket = "AM5",
-            PowerDrawWatts = 105,
+            PowerDrawWatts = 65,
             PerformanceScore = 85,
         },
         new Component
         {
             Category = ComponentCategory.Motherboard,
-            Name = "Плата AM4 mATX",
+            Name = "MSI B550M PRO-VDH",
+            Manufacturer = "MSI",
             Price = 6200m,
             Socket = "AM4",
             MemoryType = "DDR4",
-            MaxMemoryCapacityGb = 64,
+            MaxMemoryCapacityGb = 128,
             MotherboardFormFactor = "mATX",
             SupportedStorageInterfaces = ["SATA", "NVMe"],
             PowerDrawWatts = 35,
@@ -39,19 +42,21 @@ public static class DemoCatalog
         new Component
         {
             Category = ComponentCategory.Motherboard,
-            Name = "Плата AM5 ATX",
+            Name = "MSI PRO B650M-A WIFI",
+            Manufacturer = "MSI",
             Price = 10500m,
             Socket = "AM5",
             MemoryType = "DDR5",
-            MaxMemoryCapacityGb = 128,
-            MotherboardFormFactor = "ATX",
+            MaxMemoryCapacityGb = 256,
+            MotherboardFormFactor = "mATX",
             SupportedStorageInterfaces = ["SATA", "NVMe"],
             PowerDrawWatts = 45,
         },
         new Component
         {
             Category = ComponentCategory.RAM,
-            Name = "Комплект DDR4 16 ГБ",
+            Name = "Kingston FURY Beast KF432C16BBK2/16",
+            Manufacturer = "Kingston",
             Price = 2600m,
             MemoryType = "DDR4",
             MemoryCapacityGb = 16,
@@ -61,7 +66,8 @@ public static class DemoCatalog
         new Component
         {
             Category = ComponentCategory.RAM,
-            Name = "Комплект DDR5 32 ГБ",
+            Name = "Kingston FURY Beast KF556C40BBK2-32",
+            Manufacturer = "Kingston",
             Price = 5600m,
             MemoryType = "DDR5",
             MemoryCapacityGb = 32,
@@ -71,25 +77,28 @@ public static class DemoCatalog
         new Component
         {
             Category = ComponentCategory.GPU,
-            Name = "Видеокарта Compact",
+            Name = "MSI RTX 4060 VENTUS 2X BLACK 8G OC",
             Price = 15500m,
-            GpuLengthMm = 220,
+            Manufacturer = "MSI", GamingScore = 62, WorkloadScore = 66,
+            GpuLengthMm = 199,
             PowerDrawWatts = 120,
-            PerformanceScore = 55,
+            PerformanceScore = 62,
         },
         new Component
         {
             Category = ComponentCategory.GPU,
-            Name = "Видеокарта Performance",
+            Name = "Sapphire PULSE Radeon RX 7600 8 ГБ",
             Price = 32000m,
-            GpuLengthMm = 295,
-            PowerDrawWatts = 240,
-            PerformanceScore = 90,
+            Manufacturer = "Sapphire", GamingScore = 60, WorkloadScore = 51,
+            GpuLengthMm = 240,
+            PowerDrawWatts = 185,
+            PerformanceScore = 60,
         },
         new Component
         {
             Category = ComponentCategory.Storage,
-            Name = "SSD SATA 500 ГБ",
+            Name = "Crucial MX500 500 ГБ CT500MX500SSD1",
+            Manufacturer = "Crucial",
             Price = 2500m,
             StorageInterface = "SATA",
             StorageCapacityGb = 500,
@@ -99,7 +108,8 @@ public static class DemoCatalog
         new Component
         {
             Category = ComponentCategory.Storage,
-            Name = "SSD NVMe 1 ТБ",
+            Name = "Samsung 980 1 ТБ MZ-V8V1T0BW",
+            Manufacturer = "Samsung",
             Price = 5000m,
             StorageInterface = "NVMe",
             StorageCapacityGb = 1000,
@@ -109,52 +119,59 @@ public static class DemoCatalog
         new Component
         {
             Category = ComponentCategory.PowerSupply,
-            Name = "Блок питания 500 Вт",
+            Name = "be quiet! System Power 10 550W",
+            Manufacturer = "be quiet!",
             Price = 3500m,
-            RatedPowerWatts = 500,
+            RatedPowerWatts = 550,
         },
         new Component
         {
             Category = ComponentCategory.PowerSupply,
-            Name = "Блок питания 750 Вт",
+            Name = "Corsair RM750e 750W",
             Price = 6500m,
+            Manufacturer = "Corsair",
             RatedPowerWatts = 750,
         },
         new Component
         {
             Category = ComponentCategory.Case,
-            Name = "Корпус Compact",
+            Name = "Montech AIR 100 LITE",
+            Manufacturer = "Montech",
             Price = 3000m,
             SupportedMotherboardFormFactors = ["mATX"],
-            MaxGpuLengthMm = 250,
-            MaxCoolerHeightMm = 145,
+            MaxGpuLengthMm = 330,
+            MaxCoolerHeightMm = 161,
         },
         new Component
         {
             Category = ComponentCategory.Case,
-            Name = "Корпус Tower",
+            Name = "Montech AIR 903 BASE",
+            Manufacturer = "Montech",
             Price = 5600m,
             SupportedMotherboardFormFactors = ["ATX", "mATX"],
-            MaxGpuLengthMm = 340,
-            MaxCoolerHeightMm = 175,
+            MaxGpuLengthMm = 400,
+            MaxCoolerHeightMm = 180,
         },
         new Component
         {
             Category = ComponentCategory.CpuCooler,
-            Name = "Кулер Low Profile",
+            Name = "DeepCool AG400",
+            Manufacturer = "DeepCool",
             Price = 1800m,
-            SupportedSockets = ["AM4", "AM5"],
-            CoolerHeightMm = 115,
+            SupportedSockets = ["AM4", "AM5", "LGA1700"],
+            CoolerHeightMm = 150,
             PowerDrawWatts = 3,
         },
         new Component
         {
             Category = ComponentCategory.CpuCooler,
-            Name = "Кулер Tower",
+            Name = "DeepCool AK400",
+            Manufacturer = "DeepCool",
             Price = 3400m,
-            SupportedSockets = ["AM4", "AM5"],
-            CoolerHeightMm = 160,
+            SupportedSockets = ["AM4", "AM5", "LGA1700"],
+            CoolerHeightMm = 155,
             PowerDrawWatts = 5,
         },
-    ];
+        ..AdditionalProducts(),
+    ]);
 }

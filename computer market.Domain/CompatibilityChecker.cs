@@ -14,14 +14,14 @@ namespace computer_market.Domain
                 (ComponentCategory.Motherboard, ComponentCategory.CPU) => CheckCpuMotherboardCompatibility(component2, component1),
                 (ComponentCategory.RAM, ComponentCategory.Motherboard) => CheckRamMotherboardCompatibility(component1, component2),
                 (ComponentCategory.Motherboard, ComponentCategory.RAM) => CheckRamMotherboardCompatibility(component2, component1),
-                (ComponentCategory.Motherboard, ComponentCategory.Case) => CheckSupported(component1.MotherboardFormFactor, component2.SupportedMotherboardFormFactors, "форм-фактор платы"),
-                (ComponentCategory.Case, ComponentCategory.Motherboard) => CheckSupported(component2.MotherboardFormFactor, component1.SupportedMotherboardFormFactors, "форм-фактор платы"),
+                (ComponentCategory.Motherboard, ComponentCategory.Case) => CheckSupported(component1.MotherboardFormFactor, component2.SupportedMotherboardFormFactors, $"форм-фактор платы в корпусе «{component2.Name}»"),
+                (ComponentCategory.Case, ComponentCategory.Motherboard) => CheckSupported(component2.MotherboardFormFactor, component1.SupportedMotherboardFormFactors, $"форм-фактор платы в корпусе «{component1.Name}»"),
                 (ComponentCategory.GPU, ComponentCategory.Case) => CheckLimit(component1.GpuLengthMm, component2.MaxGpuLengthMm, "Длина видеокарты"),
                 (ComponentCategory.Case, ComponentCategory.GPU) => CheckLimit(component2.GpuLengthMm, component1.MaxGpuLengthMm, "Длина видеокарты"),
                 (ComponentCategory.CpuCooler, ComponentCategory.Case) => CheckLimit(component1.CoolerHeightMm, component2.MaxCoolerHeightMm, "Высота кулера"),
                 (ComponentCategory.Case, ComponentCategory.CpuCooler) => CheckLimit(component2.CoolerHeightMm, component1.MaxCoolerHeightMm, "Высота кулера"),
-                (ComponentCategory.CPU, ComponentCategory.CpuCooler) => CheckSupported(component1.Socket, component2.SupportedSockets, "сокет процессора"),
-                (ComponentCategory.CpuCooler, ComponentCategory.CPU) => CheckSupported(component2.Socket, component1.SupportedSockets, "сокет процессора"),
+                (ComponentCategory.CPU, ComponentCategory.CpuCooler) => CheckCoolerSocket(component1, component2),
+                (ComponentCategory.CpuCooler, ComponentCategory.CPU) => CheckCoolerSocket(component2, component1),
                 (ComponentCategory.Storage, ComponentCategory.Motherboard) => CheckSupported(component1.StorageInterface, component2.SupportedStorageInterfaces, "интерфейс накопителя"),
                 (ComponentCategory.Motherboard, ComponentCategory.Storage) => CheckSupported(component2.StorageInterface, component1.SupportedStorageInterfaces, "интерфейс накопителя"),
                 _ => null
@@ -33,9 +33,24 @@ namespace computer_market.Domain
             if (string.IsNullOrWhiteSpace(value) || supported.Length == 0)
                 return $"Не указаны данные для проверки: {label}.";
 
-            return supported.Contains(value, StringComparer.OrdinalIgnoreCase)
+            return supported.Any(item => string.Equals(item.Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase))
                 ? null
                 : $"Не поддерживается {label}: {value}.";
+        }
+
+        private static string? CheckCoolerSocket(Component cpu, Component cooler)
+        {
+            if (string.IsNullOrWhiteSpace(cpu.Socket) || cooler.SupportedSockets.Length == 0)
+                return "Не указан сокет процессора или список креплений кулера.";
+
+            return cooler.SupportedSockets.Any(socket => SocketEquals(cpu.Socket, socket)) ? null
+                : $"Кулер «{cooler.Name}» не поддерживает сокет {cpu.Socket}. Поддерживает: {string.Join(", ", cooler.SupportedSockets)}.";
+        }
+
+        private static bool SocketEquals(string first, string second)
+        {
+            static string Normalize(string value) => string.Concat(value.Where(character => !char.IsWhiteSpace(character)));
+            return string.Equals(Normalize(first), Normalize(second), StringComparison.OrdinalIgnoreCase);
         }
 
         private static string? CheckLimit(int? value, int? limit, string label)
@@ -52,9 +67,9 @@ namespace computer_market.Domain
             {
                 return "Не указан сокет процессора или платы.";
             }
-            if (!string.Equals(cpu.Socket, motherboard.Socket, StringComparison.OrdinalIgnoreCase))
+            if (!SocketEquals(cpu.Socket, motherboard.Socket))
             {
-                return $"Incompatible: CPU socket '{cpu.Socket}' does not match motherboard socket '{motherboard.Socket}'.";
+                return $"Сокет процессора {cpu.Socket} не совпадает с сокетом платы {motherboard.Socket}.";
             }
             return null;
         }
@@ -69,16 +84,16 @@ namespace computer_market.Domain
 
             if (ram.MemoryType != null && motherboard.MemoryType != null)
             {
-                if (!string.Equals(ram.MemoryType, motherboard.MemoryType, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(ram.MemoryType.Trim(), motherboard.MemoryType.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
-                    return $"Incompatible: RAM type '{ram.MemoryType}' is not supported by the motherboard.";
+                    return $"Установлена память {ram.MemoryType}, а материнская плата поддерживает {motherboard.MemoryType}.";
                 }
             }
             if (ram.MemoryCapacityGb.HasValue && motherboard.MaxMemoryCapacityGb.HasValue)
             {
                 if (ram.MemoryCapacityGb > motherboard.MaxMemoryCapacityGb)
                 {
-                    return $"Incompatible: RAM capacity '{ram.MemoryCapacityGb}GB' exceeds the motherboard's maximum supported capacity of '{motherboard.MaxMemoryCapacityGb}GB'.";
+                    return $"Объём памяти {ram.MemoryCapacityGb} ГБ превышает лимит платы {motherboard.MaxMemoryCapacityGb} ГБ.";
                 }
             }
             return null;

@@ -19,9 +19,32 @@ public static class BuildSelector
     ];
 
     public static PCbuild? FindBest(
-        IReadOnlyList<Component> catalog, decimal budget, BuildProfile profile = BuildProfile.Balanced)
+        IReadOnlyList<Component> catalog, decimal budget,
+        BuildProfile profile = BuildProfile.Balanced, Component? requiredCpu = null)
     {
-        var byCategory = catalog.ToLookup(part => part.Category);
+        var byCategory = catalog
+            .Where(part => part.Category != ComponentCategory.CPU || requiredCpu is null || part == requiredCpu)
+            .ToLookup(part => part.Category);
+        var options = Categories.Select(category => byCategory[category]
+            .Select(part => (Part: part, Score: Score(part, profile)))
+            .OrderByDescending(entry => entry.Score)
+            .ThenBy(entry => entry.Part.Price)
+            .ToArray()).ToArray();
+
+        var minRemainingPrice = new decimal[Categories.Length + 1];
+        var maxRemainingScore = new int[Categories.Length + 1];
+        for (int i = Categories.Length - 1; i >= 0; i--)
+        {
+            bool optional = Categories[i] == ComponentCategory.GPU;
+            if (options[i].Length == 0 && !optional)
+                return null;
+
+            // Для видеокарты допустима оценка без отдельной детали.
+            minRemainingPrice[i] = minRemainingPrice[i + 1] +
+                (optional ? 0m : options[i].Min(entry => entry.Part.Price));
+            maxRemainingScore[i] = maxRemainingScore[i + 1] +
+                (options[i].Length == 0 ? 0 : options[i][0].Score);
+        }
         var selected = new List<Component>();
 
         PCbuild? bestBuild = null;
@@ -32,15 +55,18 @@ public static class BuildSelector
 
         void Search(int categoryIndex, decimal price, int score)
         {
+            decimal lowestPossiblePrice = price + minRemainingPrice[categoryIndex];
+            int highestPossibleScore = score + maxRemainingScore[categoryIndex];
+            if (lowestPossiblePrice > budget ||
+                (bestBuild is not null &&
+                 (highestPossibleScore < bestScore ||
+                  (highestPossibleScore == bestScore && lowestPossiblePrice >= bestBuild.TotalPrice))))
+            {
+                return;
+            }
+
             if (categoryIndex == Categories.Length)
             {
-                if (bestBuild is not null &&
-                    (score < bestScore ||
-                     (score == bestScore && price >= bestBuild.TotalPrice)))
-                {
-                    return;
-                }
-
                 var candidate = new PCbuild();
                 foreach (var part in selected)
                 {
@@ -56,7 +82,14 @@ public static class BuildSelector
                 return;
             }
 
-            foreach (var part in byCategory[Categories[categoryIndex]])
+            var category = Categories[categoryIndex];
+            if (category == ComponentCategory.GPU &&
+                selected.Any(part => part.Category == ComponentCategory.CPU && part.HasIntegratedGraphics))
+            {
+                Search(categoryIndex + 1, price, score);
+            }
+
+            foreach (var (part, partScore) in options[categoryIndex])
             {
                 decimal nextPrice = price + part.Price;
 
@@ -68,23 +101,32 @@ public static class BuildSelector
                 }
 
                 selected.Add(part);
-                Search(categoryIndex + 1, nextPrice, score + Score(part, profile));
+                Search(categoryIndex + 1, nextPrice, score + partScore);
                 selected.RemoveAt(selected.Count - 1);
             }
         }
     }
 
-    private static int Score(Component part, BuildProfile profile)
+    public static int Score(Component part, BuildProfile profile)
     {
-        int weight = (profile, part.Category) switch
-        {
-            (BuildProfile.Gaming, ComponentCategory.GPU) => 4,
-            (BuildProfile.Gaming, ComponentCategory.CPU) => 2,
-            (BuildProfile.Work, ComponentCategory.CPU) => 4,
-            (BuildProfile.Work, ComponentCategory.RAM or ComponentCategory.Storage) => 2,
-            _ => 1
-        };
-        return (part.PerformanceScore ?? 0) * weight;
-    }
+        int fallback = part.PerformanceScore ?? 0;
+        int single = part.SingleCoreScore ?? fallback;
+        int multi = part.MultiCoreScore ?? fallback;
+        int gaming = part.GamingScore ?? fallback;
+        int workload = part.WorkloadScore ?? fallback;
 
+        return (profile, part.Category) switch
+        {
+            (BuildProfile.Gaming, ComponentCategory.CPU) => 35 * gaming,
+            (BuildProfile.Gaming, ComponentCategory.GPU) => 65 * gaming,
+            (BuildProfile.Office, ComponentCategory.CPU) => 65 * single,
+            (BuildProfile.Office, ComponentCategory.RAM) => 35 * fallback,
+            (BuildProfile.Programming or BuildProfile.Work, ComponentCategory.CPU) => 40 * single + 60 * multi,
+            (BuildProfile.Editing, ComponentCategory.CPU) => 45 * multi,
+            (BuildProfile.Editing, ComponentCategory.GPU) => 40 * workload,
+            (BuildProfile.Editing, ComponentCategory.RAM) => 15 * fallback,
+            (BuildProfile.Balanced, _) => fallback,
+            _ => 0
+        };
+    }
 }
