@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\computer market.Domain\computer market.Domain.csproj" />
+    <ProjectReference Include="..\computer market.Infrastructure\computer market.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
