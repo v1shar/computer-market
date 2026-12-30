@@ -19,6 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Assets\Market.ico;Assets\Products\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets\Products\*.png;Assets\Products\*.jpg" LogicalName="CatalogPhotos.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

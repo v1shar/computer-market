@@ -92,12 +92,14 @@ internal static class ProductArtwork
 
         if (filename is not null)
         {
-            string path = Path.Combine(AppContext.BaseDirectory, "Assets", "Products", filename);
-            if (File.Exists(path))
+            using var photoStream = typeof(ProductArtwork).Assembly.GetManifestResourceStream($"CatalogPhotos.{filename}");
+            if (photoStream is not null)
             {
                 try
                 {
-                    byte[] photo = File.ReadAllBytes(path);
+                    using var buffer = new MemoryStream();
+                    photoStream.CopyTo(buffer);
+                    byte[] photo = buffer.ToArray();
                     using var image = Decode(photo);
                     return photo;
                 }
